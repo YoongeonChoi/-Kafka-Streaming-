@@ -1,0 +1,189 @@
+services:
+  kafka:
+    image: apache/kafka:3.7.0
+    container_name: kafka
+    ports:
+      - "${KAFKA_EXTERNAL_PORT:-9094}:9094"
+    environment:
+      # KRaft (no ZooKeeper)
+      - KAFKA_NODE_ID=0
+      - KAFKA_PROCESS_ROLES=controller,broker
+      - KAFKA_CONTROLLER_QUORUM_VOTERS=0@kafka:9093
+      - KAFKA_CONTROLLER_LISTENER_NAMES=CONTROLLER
+      - KAFKA_INTER_BROKER_LISTENER_NAME=PLAINTEXT
+
+      # Listeners
+      - KAFKA_LISTENERS=PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:9094
+      - KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://kafka:9092,EXTERNAL://localhost:${KAFKA_EXTERNAL_PORT:-9094}
+      - KAFKA_LISTENER_SECURITY_PROTOCOL_MAP=CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
+
+      # Demo-friendly replication factors
+      - KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=1
+      - KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR=1
+      - KAFKA_TRANSACTION_STATE_LOG_MIN_ISR=1
+      - KAFKA_TRANSACTION_MAX_TIMEOUT_MS=3600000
+
+      # We want explicit topic configs (compaction 등)
+      - KAFKA_AUTO_CREATE_TOPICS_ENABLE=false
+      - CLUSTER_ID=MkU3OEVBNTcwNTJENDM2Qk
+
+    healthcheck:
+      test: [ "CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list >/dev/null 2>&1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  init-kafka:
+    image: apache/kafka:3.7.0
+    container_name: init-kafka
+    depends_on:
+      kafka:
+        condition: service_healthy
+    volumes:
+      - ./kafka/create-topics.sh:/create-topics.sh:ro
+    entrypoint: [ "/bin/bash", "-lc", "BOOTSTRAP=kafka:9092 bash /create-topics.sh" ]
+    restart: "no"
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: kafka-ui
+    ports:
+      - "${KAFKA_UI_PORT:-8080}:8080"
+    environment:
+      - KAFKA_CLUSTERS_0_NAME=local
+      - KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS=kafka:9092
+      - DYNAMIC_CONFIG_ENABLED=true
+    depends_on:
+      kafka:
+        condition: service_healthy
+    restart: unless-stopped
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.3.3.102-alpine
+    container_name: clickhouse
+    ports:
+      - "${CLICKHOUSE_HTTP_PORT:-8123}:8123"
+      - "${CLICKHOUSE_NATIVE_PORT:-9000}:9000"
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse
+      - ./clickhouse/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+    depends_on:
+      kafka:
+        condition: service_healthy
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:10.4.2
+    container_name: grafana
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_INSTALL_PLUGINS=grafana-clickhouse-datasource
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning
+      - ./grafana/dashboards:/var/lib/grafana/dashboards
+    depends_on:
+      clickhouse:
+        condition: service_started
+    restart: unless-stopped
+
+  flink-jobmanager:
+    build:
+      context: ./flink-job
+    container_name: flink-jobmanager
+    ports:
+      - "${FLINK_UI_PORT:-8081}:8081"
+    environment:
+      RUN_ID: ${RUN_ID:-demo}
+      KAFKA_HOST: kafka
+      KAFKA_PORT: "9092"
+      FLINK_PROPERTIES: |
+        jobmanager.rpc.address: flink-jobmanager
+        parallelism.default: 2
+        taskmanager.numberOfTaskSlots: 2
+        rest.port: 8081
+    command:
+      - standalone-job
+      - --job-classname
+      - com.example.streaming.StreamingJob
+      - --job-jar
+      - /opt/flink/usrlib/streaming-job.jar
+      - --bootstrap.servers
+      - kafka:9092
+      - --group.id
+      - flink-streaming-demo
+      - --run.id
+      - ${RUN_ID:-demo}
+      - --parallelism
+      - "2"
+      - --watermark.seconds
+      - "10"
+      - --allowed.lateness.minutes
+      - "2"
+      - --dlq.alert.threshold
+      - "${DLQ_ALERT_THRESHOLD:-50}"
+    depends_on:
+      kafka:
+        condition: service_healthy
+      init-kafka:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  flink-taskmanager:
+    build:
+      context: ./flink-job
+    container_name: flink-taskmanager
+    environment:
+      FLINK_PROPERTIES: |
+        jobmanager.rpc.address: flink-jobmanager
+        taskmanager.numberOfTaskSlots: 2
+        parallelism.default: 2
+    command: [ "taskmanager" ]
+    depends_on:
+      - flink-jobmanager
+    restart: unless-stopped
+
+  producer:
+    build:
+      context: ./producer
+    container_name: producer
+    environment:
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - PRODUCER_RATE=${PRODUCER_RATE:-200}
+      - PRODUCER_DUP_RATE=${PRODUCER_DUP_RATE:-0.02}
+      - PRODUCER_LATE_RATE=${PRODUCER_LATE_RATE:-0.02}
+      - PRODUCER_INVALID_RATE=${PRODUCER_INVALID_RATE:-0.002}
+      - PRODUCER_LATE_SECONDS_MIN=${PRODUCER_LATE_SECONDS_MIN:-10}
+      - PRODUCER_LATE_SECONDS_MAX=${PRODUCER_LATE_SECONDS_MAX:-150}
+    depends_on:
+      kafka:
+        condition: service_healthy
+      init-kafka:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  dispatcher:
+    build:
+      context: ./dispatcher
+    container_name: dispatcher
+    environment:
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - DISCORD_WEBHOOK_URL=${DISCORD_WEBHOOK_URL:-}
+    depends_on:
+      kafka:
+        condition: service_healthy
+      init-kafka:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+volumes:
+  clickhouse_data:
+  grafana_data:

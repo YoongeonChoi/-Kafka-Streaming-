@@ -1,0 +1,161 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "time_series",
+          "query": "SELECT window_start AS t, argMax(revenue_sum, updated_at) AS revenue FROM streaming_demo.metrics_1m WHERE window_start >= now() - INTERVAL 60 MINUTE GROUP BY t ORDER BY t",
+          "rawSql": "SELECT window_start AS t, argMax(revenue_sum, updated_at) AS revenue FROM streaming_demo.metrics_1m WHERE window_start >= now() - INTERVAL 60 MINUTE GROUP BY t ORDER BY t"
+        }
+      ],
+      "title": "Revenue / min",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "id": 2,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "time_series",
+          "query": "SELECT window_start AS t, argMax(payment_succeeded_cnt, updated_at) AS payments FROM streaming_demo.metrics_1m WHERE window_start >= now() - INTERVAL 60 MINUTE GROUP BY t ORDER BY t",
+          "rawSql": "SELECT window_start AS t, argMax(payment_succeeded_cnt, updated_at) AS payments FROM streaming_demo.metrics_1m WHERE window_start >= now() - INTERVAL 60 MINUTE GROUP BY t ORDER BY t"
+        }
+      ],
+      "title": "Payments succeeded / min",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "id": 3,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "time_series",
+          "query": "SELECT window_start AS t, argMax(dlq_count, updated_at) AS dlq_count FROM streaming_demo.dlq_1m WHERE window_start >= now() - INTERVAL 60 MINUTE GROUP BY t ORDER BY t",
+          "rawSql": "SELECT window_start AS t, argMax(dlq_count, updated_at) AS dlq_count FROM streaming_demo.dlq_1m WHERE window_start >= now() - INTERVAL 60 MINUTE GROUP BY t ORDER BY t"
+        }
+      ],
+      "title": "DLQ / min",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "id": 4,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "time_series",
+          "query": "SELECT window_start AS t, if(argMax(checkout_start_cnt, updated_at)=0, 0, argMax(payment_succeeded_cnt, updated_at)/argMax(checkout_start_cnt, updated_at)) AS conversion FROM streaming_demo.metrics_1m WHERE window_start >= now() - INTERVAL 60 MINUTE GROUP BY t ORDER BY t",
+          "rawSql": "SELECT window_start AS t, if(argMax(checkout_start_cnt, updated_at)=0, 0, argMax(payment_succeeded_cnt, updated_at)/argMax(checkout_start_cnt, updated_at)) AS conversion FROM streaming_demo.metrics_1m WHERE window_start >= now() - INTERVAL 60 MINUTE GROUP BY t ORDER BY t"
+        }
+      ],
+      "title": "Conversion (payments / checkout_start)",
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "5s",
+  "schemaVersion": 39,
+  "style": "dark",
+  "tags": ["streaming", "demo"],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "timepicker": {
+    "refresh_intervals": ["5s", "10s", "30s", "1m"]
+  },
+  "timezone": "",
+  "title": "Streaming KPI (1m)",
+  "version": 1
+}

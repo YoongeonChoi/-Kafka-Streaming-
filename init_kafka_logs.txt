@@ -1,0 +1,1 @@
+﻿init-kafka  | chmod: /create-topics.sh: Read-only file system

@@ -1,0 +1,10 @@
+﻿NAME                IMAGE                                            COMMAND                  SERVICE             CREATED          STATUS                      PORTS
+clickhouse          clickhouse/clickhouse-server:24.3.3.102-alpine   "/entrypoint.sh"         clickhouse          7 minutes ago    Up 5 minutes                0.0.0.0:8123->8123/tcp, [::]:8123->8123/tcp, 0.0.0.0:9000->9000/tcp, [::]:9000->9000/tcp
+dispatcher          streaming-e2e-dispatcher                         "python dispatcher.py"   dispatcher          6 minutes ago    Up 43 seconds               
+flink-jobmanager    streaming-e2e-flink-jobmanager                   "/opt/entrypoint.sh …"   flink-jobmanager    6 minutes ago    Up 43 seconds               0.0.0.0:8081->8081/tcp, [::]:8081->8081/tcp
+flink-taskmanager   apache/flink:1.18.1-scala_2.12-java11            "/docker-entrypoint.…"   flink-taskmanager   7 minutes ago    Up 43 seconds               6123/tcp, 8081/tcp
+grafana             grafana/grafana:10.4.2                           "/run.sh"                grafana             7 minutes ago    Up 5 minutes                0.0.0.0:3001->3000/tcp, [::]:3001->3000/tcp
+init-kafka          apache/kafka:3.7.0                               "/bin/bash -lc 'BOOT…"   init-kafka          58 seconds ago   Exited (0) 44 seconds ago   
+kafka               apache/kafka:3.7.0                               "/__cacert_entrypoin…"   kafka               6 minutes ago    Up 6 minutes (healthy)      0.0.0.0:9094->9094/tcp, [::]:9094->9094/tcp
+kafka-ui            provectuslabs/kafka-ui:latest                    "/bin/sh -c 'java --…"   kafka-ui            7 minutes ago    Up 5 minutes                0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp
+producer            streaming-e2e-producer                           "python producer.py"     producer            6 minutes ago    Up 43 seconds               
