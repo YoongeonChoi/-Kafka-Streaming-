@@ -73,7 +73,7 @@ Windows 환경에서는 루트 디렉터리에 포함된 `run.ps1` 스크립트�
   - Kafka 브로커 상태, 생성된 토픽 현황, 실시간 데이터(Messages) 스트리밍 확인
 * **Flink Dashboard**: [http://localhost:8081](http://localhost:8081)
   - 실행 중인 `streaming-e2e-demo` Job의 처리량, 백프레셔(Backpressure), 체크포인트(Checkpoint) 상태 확인
-* **Grafana**: [http://localhost:3000](http://localhost:3000)
+* **Grafana**: [http://localhost:3001](http://localhost:3001)
   - 초기 접속 계정: `admin` / `admin`
   - 연결된 ClickHouse 데이터 소스를 바탕으로 실시간 매출 및 이벤트 메트릭 대시보드 확인 가능
 
