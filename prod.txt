@@ -1,0 +1,17 @@
+﻿producer  | [producer] bootstrap=kafka:9092 rate=200.0/s dup=0.02 late=0.02 invalid=0.002
+producer  | %4|1771669701.041|GETPID|rdkafka#producer-1| [thrd:main]: Failed to acquire idempotence PID from broker kafka:9092/0: Broker: Coordinator load in progress: retrying
+producer  | [producer] sent ~1000 events
+producer  | [producer] sent ~2000 events
+producer  | [producer] sent ~3000 events
+producer  | [producer] sent ~4000 events
+producer  | [producer] sent ~5000 events
+producer  | [producer] sent ~6000 events
+producer  | [producer] sent ~7000 events
+producer  | [producer] sent ~8000 events
+producer  | [producer] sent ~9000 events
+producer  | [producer] sent ~10000 events
+producer  | [producer] sent ~11000 events
+producer  | [producer] sent ~12000 events
+producer  | [producer] sent ~13000 events
+producer  | [producer] sent ~14000 events
+producer  | [producer] sent ~15000 events
